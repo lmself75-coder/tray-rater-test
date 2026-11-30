@@ -31,3 +31,18 @@
 
 @media (max-width: 1199px) { .pk-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .pk-settings { grid-template-columns: 1fr; } }
+
+/* 형상 입력 (Packing): 타입 설정 + bed height */
+.pk-type { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: var(--space-lg) var(--space-xl); align-items: end; }
+.pk-type .field[hidden] { display: none; }
+.pk-bed { display: flex; align-items: flex-end; gap: var(--space-xl); flex-wrap: wrap; border-top: var(--border-default); margin-top: var(--space-lg); padding-top: var(--space-lg); }
+.pk-bed .field { width: 220px; }
+.pk-bed .hint { margin: 0 0 8px; }
+.pk-empty { display: flex; align-items: center; gap: 10px; color: var(--fg-muted); }
+.report-table tr.key td { font-weight: 700; background: var(--primary-50, #eef4ff); }
+.pk-soon { text-align: center; padding: var(--space-3xl, 64px) var(--space-xl); }
+.pk-soon svg.lucide { width: 40px; height: 40px; color: var(--primary-500); }
+.pk-soon h2 { font: var(--text-h3); margin: 16px 0 8px; }
+.pk-soon p { color: var(--fg-muted); margin: 0 0 20px; }
+@media (max-width: 1199px) { .pk-type { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .pk-type { grid-template-columns: 1fr; } .pk-bed .field { width: 100%; } }

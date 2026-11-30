@@ -1,4 +1,4 @@
-/* Tray Rater · 형상 입력 페이지 (참조: Pass_Layout.pdf)
+/* EZC-Tower · 형상 입력 페이지 (참조: Pass_Layout.pdf)
  *
  * 입력값은 TrayDesign JSON 의 geometry (+ geometry_unit) 에 저장한다 (tray_rater/design.py GEOMETRY_CELLS).
  * 회색 계산값은 서버 API (POST /api/geometry, tray_rater/webapp.py) 가 Python 형상 엔진으로 계산한다.

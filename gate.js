@@ -1,4 +1,4 @@
-/* Tray Rater 외부 테스트 버전 - 입장 화면과 브라우저 안 계산 엔진.
+/* EZC-Tower 외부 테스트 버전 - 입장 화면과 브라우저 안 계산 엔진.
  *
  * 1) 비밀번호 -> PBKDF2-SHA256(600,000회) -> AES-256-GCM 키 -> bundle.enc.json 복호화 (실패 = 비밀번호 오류)
  * 2) Pyodide(브라우저용 Python) 를 CDN 에서 내려받아 복호화한 zip(계산 엔진·데이터)을 설치
@@ -91,7 +91,7 @@ handle('GET', '/api/catalog', '')      # 모듈 미리 불러오기
   function openApp() {
     $('#gate').hidden = true;
     $('#shell').hidden = false;
-    $('#app').src = 'app/index.html?v=20261125145025';
+    $('#app').src = 'app/index.html?v=20261130100701';
   }
 
   async function unlockWith(key) {

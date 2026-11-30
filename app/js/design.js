@@ -1,4 +1,4 @@
-/* Tray Rater · 자동 설계 페이지
+/* EZC-Tower · 자동 설계 페이지
  *
  * 로딩 입력이 저장한 설계(TrayStore)로 POST /api/autodesign 을 호출해
  *   - 추천 설계 (패스 수, Column ID, DC·weir·개구율, 핵심 지표, 추천 이유)

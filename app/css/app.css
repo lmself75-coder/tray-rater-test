@@ -1,4 +1,4 @@
-/* Tray Rater 웹 GUI - EZCONNECT 디자인 시스템 토큰 사용 */
+/* EZC-Tower 웹 GUI - EZCONNECT 디자인 시스템 토큰 사용 */
 
 body { background: var(--surface-section); }
 .num { font-family: var(--font-en); font-variant-numeric: tabular-nums; }
@@ -13,6 +13,7 @@ svg.lucide { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
 .brand__logo { height: 28px; width: auto; display: block; }
 .brand__divider { width: 1px; height: 20px; background: var(--neutral-200); }
 .brand__app { font: 700 17px/1 var(--font-en); letter-spacing: -0.01em; }
+.brand__mode { font: 600 11px/1 var(--font-en); text-transform: uppercase; letter-spacing: .06em; color: var(--secondary-teal, #0f8b8d); border: 1px solid currentColor; border-radius: 999px; padding: 3px 8px; }
 .app-nav { display: flex; gap: var(--space-lg); height: 100%; }
 .app-nav__tab { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0; border: none; background: none;
   border-bottom: 2px solid transparent; font: 600 15px/1 var(--font-ko); color: var(--neutral-600); cursor: pointer;
@@ -87,6 +88,8 @@ a.app-nav__tab, a.app-nav__tab:hover { text-decoration: none; }
 .segmented button:hover { color: var(--primary-500); }
 .segmented button[aria-checked="true"] { background: var(--neutral-0); color: var(--primary-500); box-shadow: 0 0 0 1px var(--neutral-200); }
 .segmented button:focus-visible { box-shadow: var(--focus-ring); }
+.segmented--lg button { height: 44px; padding: 0 28px; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.segmented--lg button svg.lucide { width: 18px; height: 18px; }
 .rate-table { display: grid; grid-template-columns: auto 110px 110px; gap: 8px 12px; align-items: center; justify-self: end; }
 .rate-table__h { font: 600 13px/1 var(--font-ko); color: var(--fg-muted); text-align: right; padding-right: 14px; }
 .rate-table__l { font: 600 14px/1.4 var(--font-ko); color: var(--neutral-800); }

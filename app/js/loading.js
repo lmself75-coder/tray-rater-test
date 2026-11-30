@@ -1,4 +1,4 @@
-/* Tray Rater · 로딩 입력 페이지
+/* EZC-Tower · 로딩 입력 페이지
  *
  * 데이터 형식은 Python 쪽 tray_rater.design.TrayDesign JSON 과 같다.
  *   loadings[i] = { name, section, description, comment, vapor_rate, vapor_density, vapor_viscosity,
@@ -56,7 +56,8 @@
 
   function emptyState() {
     return {
-      base: {},                                   // 불러온 JSON (geometry 등 보존용)
+      base: {},                                   // 불러온 JSON (geometry, packing 등 보존용)
+      tower_type: 'TRAY',                         // 계산 대상: TRAY | PACKING (메뉴와 형상 입력 페이지가 바뀜)
       project: {},
       input_unit: 'M', output_unit: 'M',
       rates: { max_vapor: '100', max_liquid: '100', min_vapor: '50', min_liquid: '50' },
@@ -149,7 +150,7 @@
       const vd = parseNum(ld.vapor_density), lDen = parseNum(ld.liquid_density);
       if (vd >= lDen) issues.push({ level: 'err', key: 'vapor_density', msg: '증기 밀도가 액체 밀도보다 큽니다' });
       const ts = parseNum(ld.tray_spacing);
-      if (!(ts > 0)) issues.push({ level: 'err', key: 'tray_spacing', msg: 'Tray spacing을 입력하세요' });
+      if (!packing() && !(ts > 0)) issues.push({ level: 'err', key: 'tray_spacing', msg: 'Tray spacing을 입력하세요' });
       const sf = parseNum(ld.system_factor);
       if (sf === null) issues.push({ level: 'err', key: 'system_factor', msg: 'System factor를 입력하세요' });
       else if (sf <= 0 || sf > 1.5) issues.push({ level: 'warn', key: 'system_factor', msg: 'System factor는 보통 0.5 ~ 1.0 입니다' });
@@ -205,6 +206,8 @@
   }
 
   function renderSettings() {
+    const meta = $('#type-meta');
+    if (meta) meta.textContent = TYPE_META[state.tower_type];
     document.querySelectorAll('.segmented').forEach(seg => {
       const key = seg.dataset.key;
       seg.querySelectorAll('button').forEach(b => {
@@ -212,8 +215,12 @@
         b.onclick = () => {
           state[key] = b.dataset.value;
           renderSettings();
-          if (key === 'input_unit') renderTable();
+          if (key === 'input_unit' || key === 'tower_type') renderTable();
           saveDraft();
+          if (key === 'tower_type') {
+            if (window.EZCNav) window.EZCNav.render();
+            toast(packing() ? 'Packing 계산으로 바꿨습니다. 형상 입력에서 패킹 타입을 고르세요' : 'Tray 계산으로 바꿨습니다');
+          }
         };
       });
     });
@@ -230,6 +237,11 @@
   }
 
   function unitOf(row) { return state.input_unit === 'M' ? row[3] : row[4]; }
+  const packing = () => state.tower_type === 'PACKING';
+  const TYPE_META = {
+    TRAY: 'Tray: 자동 설계 · 형상 입력 · 계산 결과',
+    PACKING: 'Packing: 형상 입력에서 패킹 타입을 고르면 바로 계산 (자동 설계는 추후 추가)',
+  };
 
   function renderTable() {
     const n = state.visible;
@@ -251,10 +263,12 @@
     // 본문
     const rows = [];
     for (const g of GROUPS) {
+      const title = g.id === 'tray' && packing() ? '계수 FACTOR' : g.title;
       rows.push(el('tr', { class: `group ${g.id}` },
-        el('th', { colspan: n + 1, scope: 'colgroup' }, el('span', { class: 'group__title' }, icon(g.icon), g.title))));
+        el('th', { colspan: n + 1, scope: 'colgroup' }, el('span', { class: 'group__title' }, icon(g.icon), title))));
       for (const r of g.rows) {
         const [key, text, sub, , , kind] = r;
+        if (key === 'tray_spacing' && packing()) continue;        // 패킹은 tray spacing 없음
         const tr = el('tr', { class: kind === 'calc' ? 'calc-row' : '' },
           el('th', { class: 'rowhead', scope: 'row' },
             el('span', { class: 'rowhead__label', text }),
@@ -378,6 +392,7 @@
   function fromDesign(d) {
     const s = emptyState();
     s.base = d || {};
+    s.tower_type = String(d.tower_type || 'TRAY').toUpperCase() === 'PACKING' ? 'PACKING' : 'TRAY';
     s.project = { ...(d.project || {}) };
     s.input_unit = (d.input_unit || 'M').toUpperCase() === 'E' ? 'E' : 'M';
     s.output_unit = (d.output_unit || 'M').toUpperCase() === 'E' ? 'E' : 'M';
@@ -405,8 +420,9 @@
   function toDesign() {
     const d = JSON.parse(JSON.stringify(state.base || {}));
     const project = {};
-    for (const [k] of PROJECT_FIELDS) if (!isBlank(state.project[k])) project[k] = state.project[k].trim();
+    for (const [k] of PROJECT_FIELDS) if (!isBlank(state.project[k])) project[k] = String(state.project[k]).trim();
     d.project = project;
+    d.tower_type = state.tower_type;
     d.input_unit = state.input_unit;
     d.output_unit = state.output_unit;
     const r = Object.fromEntries(Object.entries(state.rates).map(([k, v]) => [k, parseNum(v)]));
@@ -450,6 +466,7 @@
       state = fromDesign(d);
       renderAll();
       saveDraft();
+      if (window.EZCNav) window.EZCNav.render();
       toast(`${f.name}을(를) 불러왔습니다`);
     } catch (err) {
       toast('JSON 형식을 확인하세요', true);
@@ -459,12 +476,21 @@
 
   $('#btn-example').addEventListener('click', async () => {
     try {
-      const res = await fetch('../examples/original_design.json', { cache: 'no-store' });
+      const pk = packing();
+      const res = await fetch(pk ? '/api/packing/tower-example' : '../examples/original_design.json', { cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);
-      state = fromDesign(await res.json());
+      const d = await res.json();
+      if (!pk) {                                  // 트레이 예제: 지금 설계의 패킹 설정은 그대로 둔다
+        d.tower_type = 'TRAY';
+        if (state.base && state.base.packing) d.packing = state.base.packing;
+      } else if (state.base && state.base.geometry) {
+        d.geometry = state.base.geometry;         // 패킹 예제: 트레이 형상은 그대로 둔다
+      }
+      state = fromDesign(d);
       renderAll();
       saveDraft();
-      toast('원본 예제(GT-Rater-Tray)를 불러왔습니다');
+      if (window.EZCNav) window.EZCNav.render();
+      toast(pk ? '원본 예제(GT-Rater Packing)를 불러왔습니다' : '원본 예제(GT-Rater-Tray)를 불러왔습니다');
     } catch (err) {
       toast('예제는 로컬 서버로 열었을 때만 불러올 수 있습니다', true);
     }

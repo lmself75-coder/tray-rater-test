@@ -1,4 +1,4 @@
-/* Tray Rater · 계산 결과 페이지
+/* EZC-Tower · 계산 결과 페이지
  *
  * 로딩·형상 입력 페이지가 저장한 설계(TrayStore)를 POST /api/evaluate 로 계산해 보여 준다.
  *   - 핵심 지표 (최대 Jet flood / DC flood / 총 ΔP / 케이스 수)
