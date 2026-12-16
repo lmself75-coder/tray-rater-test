@@ -240,7 +240,7 @@
   const packing = () => state.tower_type === 'PACKING';
   const TYPE_META = {
     TRAY: 'Tray: 자동 설계 · 형상 입력 · 계산 결과',
-    PACKING: 'Packing: 형상 입력에서 패킹 타입을 고르면 바로 계산 (자동 설계는 추후 추가)',
+    PACKING: 'Packing: 자동 설계(패킹 크기별 최소 지름) · 형상 입력(패킹 타입을 고르면 바로 계산)',
   };
 
   function renderTable() {

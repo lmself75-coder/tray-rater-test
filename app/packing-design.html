@@ -4,27 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EZC-Tower · 자동 설계 (Packing)</title>
-<link rel="icon" type="image/png" href="assets/logo-symbol.png?v=20261130100701">
-<link rel="stylesheet" href="css/ezconnect/styles.css?v=20261130100701">
-<link rel="stylesheet" href="css/app.css?v=20261130100701">
-<link rel="stylesheet" href="css/packing.css?v=20261130100701">
+<link rel="icon" type="image/png" href="assets/logo-symbol.png?v=20261216174258">
+<link rel="stylesheet" href="css/ezconnect/styles.css?v=20261216174258">
+<link rel="stylesheet" href="css/app.css?v=20261216174258">
+<link rel="stylesheet" href="css/results.css?v=20261216174258">
+<link rel="stylesheet" href="css/design.css?v=20261216174258">
+<link rel="stylesheet" href="css/packing.css?v=20261216174258">
 <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script src="js/static-shim.js?v=20261130100701"></script>
-<script src="js/nav.js?v=20261130100701"></script>
+<script src="js/static-shim.js?v=20261216174258"></script>
+<script src="js/nav.js?v=20261216174258"></script>
 </head>
 <body>
 
 <header class="app-header">
   <div class="app-header__inner">
-    <a class="brand" href="index.html?v=20261130100701" aria-label="EZC-Tower 홈">
-      <img src="assets/logo.png?v=20261130100701" alt="EZCONNECT" class="brand__logo">
+    <a class="brand" href="index.html?v=20261216174258" aria-label="EZC-Tower 홈">
+      <img src="assets/logo.png?v=20261216174258" alt="EZCONNECT" class="brand__logo">
       <span class="brand__divider" aria-hidden="true"></span>
       <span class="brand__app">EZC-Tower</span>
     </a>
     <nav class="app-nav" aria-label="입력 단계">
-      <a class="app-nav__tab" href="index.html?v=20261130100701"><i data-lucide="table-2"></i>로딩 입력</a>
-      <a class="app-nav__tab is-active" href="packing-design.html?v=20261130100701" aria-current="page"><i data-lucide="wand-sparkles"></i>자동 설계</a>
-      <a class="app-nav__tab" href="packing.html?v=20261130100701"><i data-lucide="ruler"></i>형상 입력</a>
+      <a class="app-nav__tab" href="index.html?v=20261216174258"><i data-lucide="table-2"></i>로딩 입력</a>
+      <a class="app-nav__tab is-active" href="packing-design.html?v=20261216174258" aria-current="page"><i data-lucide="wand-sparkles"></i>자동 설계</a>
+      <a class="app-nav__tab" href="packing.html?v=20261216174258"><i data-lucide="ruler"></i>형상 입력</a>
     </nav>
   </div>
 </header>
@@ -34,17 +36,63 @@
     <div>
       <p class="overline">AUTO DESIGN · PACKING</p>
       <h1 class="page-title">자동 설계 · 패킹</h1>
+      <p class="lead">로딩 데이터와 패킹 종류로 패킹 크기별 최소 Column ID를 찾고 설계 기준으로 판정합니다. 수력 계산은 형상 입력 페이지와 같은 엔진(GT-Rater Packing)을 씁니다.</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn--primary" id="btn-run" type="button"><i data-lucide="wand-sparkles"></i>자동 설계 실행</button>
     </div>
   </section>
-  <section class="card pk-soon">
-    <i data-lucide="hammer"></i>
-    <h2>패킹 자동 설계는 추후 추가됩니다</h2>
-    <p>지금은 형상 입력에서 패킹 타입과 Column ID, Bed Height를 직접 정해 계산할 수 있습니다.</p>
-    <a class="btn btn--primary" href="packing.html?v=20261130100701"><i data-lucide="ruler"></i>형상 입력으로 가기</a>
+
+  <section class="card setup" aria-labelledby="setup-title">
+    <div class="card__head">
+      <h2 class="card__title" id="setup-title"><i data-lucide="sliders-horizontal"></i>설계 조건</h2>
+      <a class="btn btn--ghost btn--sm" href="index.html?v=20261216174258"><i data-lucide="table-2"></i>로딩 입력 고치기</a>
+    </div>
+    <div class="setup__grid">
+      <div class="setup__basis" id="basis"></div>
+      <div class="setup__opts">
+        <div class="opt-row">
+          <div class="field">
+            <label class="field__label" for="pk-type-sel">패킹 종류</label>
+            <select class="input" id="pk-type-sel"></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pk-id">패킹 크기</label>
+            <select class="input" id="pk-id"></select>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label" id="svc-label">운전 종류</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="svc-label" id="svc-seg"></div>
+          <span class="field__hint" id="svc-hint"></span>
+        </div>
+        <div class="opt-row">
+          <div class="field">
+            <label class="field__label" for="dp-max">Bed 압력강하 한계 <span class="unit">mmHg</span></label>
+            <input class="input num" id="dp-max" type="number" min="0" step="0.1" placeholder="제한 없음" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label class="field__label" for="stages">Bed 이론단 수</label>
+            <input class="input num" id="stages" type="number" min="0" step="1" placeholder="선택" inputmode="decimal">
+          </div>
+        </div>
+        <span class="field__hint">압력강하 한계는 Bed 전체 값이라 형상 입력의 Bed Height가 필요합니다. 이론단 수를 넣으면 bed당 15단 기준과 필요 높이(HETP 경험식)를 봅니다.</span>
+      </div>
+    </div>
+    <ul class="rules" aria-label="적용 기준">
+      <li><i data-lucide="shield-plus"></i>설계 여유 <strong>5 %</strong>: 증기·액 유량 105 %로 판정 (최소 액 부하·turndown은 실제 유량)</li>
+      <li><i data-lucide="target"></i>Capacity 설계 케이스 <strong>80 %</strong>, 모든 케이스 <strong>85 %</strong>, system limit 대비 <strong>85 %</strong> 이하</li>
+      <li><i data-lucide="ruler"></i>랜덤 패킹 탑 지름 / 패킹 크기 <strong>10</strong> 이상, 지름 50 mm 단위</li>
+      <li><i data-lucide="gauge"></i>운전별 권장 ΔP, 최소 액 부하, 분배기 turndown <strong>2 : 1</strong>, bed <strong>8 m</strong>·<strong>15</strong>단 (권장)</li>
+    </ul>
   </section>
+
+  <div id="content"></div>
 </main>
 
-<script src="js/store.js?v=20261130100701"></script>
-<script src="js/soon.js?v=20261130100701"></script>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/store.js?v=20261216174258"></script>
+<script src="js/packing-design.js?v=20261216174258"></script>
 </body>
 </html>
