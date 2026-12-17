@@ -9,12 +9,12 @@
 (function () {
   'use strict';
 
-  const OPT_KEY = 'ezcTower.packingAutodesign.v1';
+  const OPT_KEY = 'ezcTower.packingAutodesign.v2';   // v2: 압력강하 한계 단위가 mmHg/m 로 바뀜
   const SERVICES = [['absorption', '흡수·탈거'], ['distillation', '상압·중압 증류'], ['vacuum', '진공']];
   const SVC_HINT = {
     absorption: '권장 설계 ΔP 1.1 ~ 3.7 mmHg/m (15 ~ 50 mm H2O/m)',
     distillation: '권장 설계 ΔP 2.9 ~ 5.9 mmHg/m (40 ~ 80 mm H2O/m)',
-    vacuum: 'ΔP는 Bed 압력강하 한계로 판정. 분배를 위해 0.6 mmHg/m 이상 권장',
+    vacuum: 'ΔP 상한은 design limit으로 판정. 분배를 위해 0.6 mmHg/m 이상 권장',
   };
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -135,7 +135,7 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tower: design, packing_type: Number(opts.packing_type) || null,
                                packing_id: Number(opts.packing_id) || null, service: opts.service,
-                               dp_max_mmhg: opts.dp_max === '' ? null : opts.dp_max,
+                               dp_limit_mmhg_m: opts.dp_max === '' ? null : opts.dp_max,
                                stages: opts.stages === '' ? null : opts.stages,
                                bed_height: opts.bed_height === '' ? null : opts.bed_height,
                                cap_model: Number(opts.cap_model) || 4, cap_model_rnd: Number(opts.cap_model_rnd) || 1 }),
@@ -195,9 +195,9 @@
       el('div', { class: 'hero__stats' },
         stat('설계 케이스 Capacity', m.capacity_design * 100, '%', 80, `전체 최대 ${pct(m.capacity_all)} %`),
         stat('System limit 대비', m.system_limit * 100, '%', 85, null),
-        stat('설계 케이스 ΔP', m.dp_design_mmhg_m, ' mmHg/m', null, `최대 ${fmt(m.dp_max_mmhg_m, 2)}`, 2),
-        stat('Bed 압력강하', m.dp_total_mmhg, ' mmHg', isNum(result.basis.dp_max_mmHg) ? result.basis.dp_max_mmHg : null,
-          isNum(m.dp_total_mmhg) ? null : 'Bed Height 필요', 2),
+        stat('최대 압력강하', m.dp_max_mmhg_m, ' mmHg/m', result.basis.dp_limit_mmHg_m,
+          `설계 케이스 ${fmt(m.dp_design_mmhg_m, 2)}${result.basis.dp_limit_default ? ' · 기본 한계' : ''}`, 2),
+        stat('Bed 압력강하', m.dp_total_mmhg, ' mmHg', null, isNum(m.dp_total_mmhg) ? '최대 ΔP x Bed Height' : 'Bed Height 필요', 2),
         stat('최소 액 부하', m.liquid_load_min, ' m3/m2h', null, '실제 유량', 2),
         stat('액 부하 범위', isNum(m.liquid_load_min) && m.liquid_load_min > 0 ? m.liquid_load_max / m.liquid_load_min : null, ' : 1', 2, '분배기 turndown')));
   }
@@ -224,8 +224,8 @@
       el('th', { scope: 'row', class: 'lab', text: c.packing.name }),
       c.feasible ? el('td', { class: 'num strong', text: fmt(c.column_id, 0) }) : el('td', { class: 'note', colspan: 7, text: c.note || '기준을 만족하는 지름 없음' }),
       ...(c.feasible ? [
-        cell(m.capacity_design * 100, 80), cell(m.system_limit * 100, 85), cell(m.dp_design_mmhg_m, null, 2),
-        cell(m.dp_total_mmhg, result.basis.dp_max_mmHg, 2), cell(m.liquid_load_min, null, 2),
+        cell(m.capacity_design * 100, 80), cell(m.system_limit * 100, 85), cell(m.dp_max_mmhg_m, result.basis.dp_limit_mmHg_m, 2),
+        cell(m.dp_total_mmhg, null, 2), cell(m.liquid_load_min, null, 2),
         el('td', { class: 'num', text: String(soft) }),
       ] : []),
       el('td', {}, statusBadge(c)));
@@ -238,10 +238,10 @@
       el('div', { class: 'table-wrap' },
         el('table', { class: 'report-table cand-table' },
           el('thead', {}, el('tr', {},
-            ...['패킹', 'Column ID mm', 'Capacity %', 'System limit %', 'ΔP mmHg/m', 'Bed ΔP mmHg', '최소 액 부하 m3/m2h', '경고', '판정']
+            ...['패킹', 'Column ID mm', 'Capacity %', 'System limit %', '최대 ΔP mmHg/m', 'Bed ΔP mmHg', '최소 액 부하 m3/m2h', '경고', '판정']
               .map(t => el('th', { scope: 'col', text: t })))),
           el('tbody', {}, rows))),
-      el('p', { class: 'cand-foot', text: `값은 설계 여유를 반영한 부하(${fmt(result.basis.margin_pct, 0)} %) 기준 (최소 액 부하는 실제 유량). Capacity·ΔP는 설계 케이스(100 %) 값.` }));
+      el('p', { class: 'cand-foot', text: `값은 설계 여유를 반영한 부하(${fmt(result.basis.margin_pct, 0)} %) 기준 (최소 액 부하는 실제 유량). Capacity는 설계 케이스(100 %), ΔP는 모든 케이스 최대값 (design limit ${fmt(result.basis.dp_limit_mmHg_m, 2)} mmHg/m).` }));
   }
 
   function select(id) {

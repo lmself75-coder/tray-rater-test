@@ -7,8 +7,8 @@
  */
 (function () {
   'use strict';
-  // 빌드할 때 'app/index.html?v=20261217093808' 이 'app/index.html?v=빌드번호' 로 바뀐다 (build_static.py)
-  const APP_URL = 'app/index.html?v=20261217093808';
+  // 빌드할 때 'app/index.html?v=20261217101502' 이 'app/index.html?v=빌드번호' 로 바뀐다 (build_static.py)
+  const APP_URL = 'app/index.html?v=20261217101502';
   const BUILD = APP_URL.split('v=')[1] || 'dev';
   const PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/';
   const KEY_STORE = 'trayRater.static.key';
