@@ -32,6 +32,7 @@
   const icon = name => el('i', { 'data-lucide': name });
   const refreshIcons = () => { if (window.lucide) window.lucide.createIcons(); };
   const isNum = v => typeof v === 'number' && Number.isFinite(v);
+  const english = () => String((TrayStore.getDesign() || {}).input_unit || 'M').toUpperCase() === 'E';
   const fmt = (v, d = 1) => (isNum(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–');
   const pct = (v, d = 1) => (isNum(v) ? fmt(v * 100, d) : '–');
 
@@ -43,9 +44,10 @@
   let selected = null;          // 선택한 후보의 packing id
   let busy = false;
 
+  // 자동 설계 입력은 이 페이지에만 저장한다 (형상 입력의 패킹 설정과 따로). bed_height 는 m 로 저장
   function readOpts() {
-    const pk = (design && design.packing) || {};
-    const d = { packing_type: pk.packing_type || 6, packing_id: '', service: 'distillation', dp_max: '', stages: '' };
+    const d = { packing_type: 6, packing_id: '', service: 'distillation', dp_max: '', stages: '', bed_height: '',
+                cap_model: 4, cap_model_rnd: 1 };
     try {
       const o = JSON.parse(localStorage.getItem(OPT_KEY) || 'null');
       if (o && typeof o === 'object') return Object.assign(d, o);
@@ -73,7 +75,6 @@
   // ---------------------------------------------------------------- 조건
   function renderSetup() {
     const loads = activeLoadings();
-    const pk = design.packing || {};
     const rate = `${design.min_rate ?? 100} ~ ${design.max_rate ?? 100} %`;
     const item = (label, value, warn) => el('div', { class: 'basis__item' },
       el('span', { class: 'basis__label', text: label }),
@@ -81,9 +82,17 @@
     $('#basis').replaceChildren(
       item('로딩', loads.length ? `${loads.length}개 · ${loads.map((l, i) => l.name || `L${i + 1}`).slice(0, 4).join(', ')}${loads.length > 4 ? ' …' : ''}` : '입력 없음', !loads.length),
       item('부하 범위', rate),
-      item('Bed Height', Number(pk.bed_height) > 0 ? `${fmt(+pk.bed_height, 2)} m` : '없음 (형상 입력)', !(Number(pk.bed_height) > 0)),
-      item('현재 형상', Number(pk.column_id) > 0 ? `${fmt(+pk.column_id, 0)} mm` : '없음'),
+      item('입력 단위', english() ? 'English' : 'Metric'),
     );
+    $('#bed-unit').textContent = english() ? 'ft' : 'm';
+    if (document.activeElement !== $('#bed')) {
+      $('#bed').value = opts.bed_height === '' || !isNum(+opts.bed_height) ? '' : String(+(opts.bed_height / (english() ? 0.3048 : 1)).toPrecision(10));
+    }
+    const fam = catalog ? (catalog.types.find(t => t.id === Number(opts.packing_type)) || {}).family : null;
+    $('#cap-field').hidden = fam === 'random';
+    $('#cap-rnd-field').hidden = fam !== 'random';
+    if ($('#cap-model').options.length) $('#cap-model').value = String(opts.cap_model || 4);
+    if ($('#cap-model-rnd').options.length) $('#cap-model-rnd').value = String(opts.cap_model_rnd || 1);
     if (catalog) {
       $('#pk-type-sel').value = String(opts.packing_type || '');
       fillSizes();
@@ -127,7 +136,9 @@
         body: JSON.stringify({ tower: design, packing_type: Number(opts.packing_type) || null,
                                packing_id: Number(opts.packing_id) || null, service: opts.service,
                                dp_max_mmhg: opts.dp_max === '' ? null : opts.dp_max,
-                               stages: opts.stages === '' ? null : opts.stages }),
+                               stages: opts.stages === '' ? null : opts.stages,
+                               bed_height: opts.bed_height === '' ? null : opts.bed_height,
+                               cap_model: Number(opts.cap_model) || 4, cap_model_rnd: Number(opts.cap_model_rnd) || 1 }),
       });
       result = await res.json();
     } catch (e) {
@@ -289,8 +300,12 @@
   // ---------------------------------------------------------------- 적용
   function apply(c) {
     const cur = TrayStore.getDesign() || design;
-    cur.packing = Object.assign({}, cur.packing || {}, { column_id: c.column_id, packing_id: c.packing.id, packing_type: c.packing.type });
-    if (c.packing.family !== 'random') delete cur.packing.pf_multiplier;
+    // 자동 설계에 쓴 값 그대로 형상 입력에 넣는다 (자동 설계가 쓰지 않는 override 는 지움)
+    const b = result.basis || {};
+    cur.packing = Object.assign({}, cur.packing || {}, { column_id: c.column_id, packing_id: c.packing.id, packing_type: c.packing.type,
+      cap_model: b.cap_model, cap_model_rnd: b.cap_model_rnd });
+    if (isNum(b.bed_height_m)) cur.packing.bed_height = b.bed_height_m; else delete cur.packing.bed_height;
+    for (const k of ['pf_multiplier', 'special_pf', 'inc_angle_override']) delete cur.packing[k];
     TrayStore.setDesign(cur);
     design = cur;
     toast(`${c.packing.name} · ${fmt(c.column_id, 0)} mm 를 적용했습니다`);
@@ -303,12 +318,23 @@
   $('#pk-id').addEventListener('change', e => { opts.packing_id = e.target.value ? Number(e.target.value) : ''; saveOpts(); });
   $('#dp-max').addEventListener('input', e => { opts.dp_max = e.target.value; saveOpts(); });
   $('#stages').addEventListener('input', e => { opts.stages = e.target.value; saveOpts(); });
+  $('#bed').addEventListener('input', e => {
+    const raw = e.target.value.trim(), v = Number(raw);
+    if (raw === '') opts.bed_height = '';
+    else if (Number.isFinite(v) && v > 0) opts.bed_height = +(v * (english() ? 0.3048 : 1)).toPrecision(12);
+    else return;
+    saveOpts();
+  });
+  $('#cap-model').addEventListener('change', e => { opts.cap_model = Number(e.target.value); saveOpts(); });
+  $('#cap-model-rnd').addEventListener('change', e => { opts.cap_model_rnd = Number(e.target.value); saveOpts(); });
 
   async function init() {
     renderSetup();
     try {
       catalog = await (await fetch('/api/packing/catalog')).json();
       $('#pk-type-sel').replaceChildren(...catalog.types.filter(t => t.id !== 12).map(t => el('option', { value: t.id, text: t.name })));
+      $('#cap-model').replaceChildren(...catalog.cap_models.map(m => el('option', { value: m.id, text: `${m.id}. ${m.name}` })));
+      $('#cap-model-rnd').replaceChildren(...catalog.cap_models_rnd.map(m => el('option', { value: m.id, text: `${m.id}. ${m.name}` })));
     } catch (e) { /* 서버 없음: 실행할 때 오류 표시 */ }
     renderSetup();
     if (!activeLoadings().length) renderEmpty();
