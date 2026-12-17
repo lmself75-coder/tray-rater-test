@@ -7,6 +7,9 @@
  */
 (function () {
   'use strict';
+  // 빌드할 때 'app/index.html?v=20261217092258' 이 'app/index.html?v=빌드번호' 로 바뀐다 (build_static.py)
+  const APP_URL = 'app/index.html?v=20261217092258';
+  const BUILD = APP_URL.split('v=')[1] || 'dev';
   const PYODIDE = 'https://cdn.jsdelivr.net/npm/pyodide@0.26.4/';
   const KEY_STORE = 'trayRater.static.key';
   const $ = s => document.querySelector(s);
@@ -79,7 +82,7 @@ handle('GET', '/api/catalog', '')      # 모듈 미리 불러오기
 `);
     const handle = py.globals.get('handle');
     window.trayApi = {
-      version: 'static',
+      version: BUILD,                    // 빌드 번호: 앱 페이지(static-shim.js)가 자기 빌드 번호와 비교
       async request(method, url, body) {
         const proxy = handle(method, url, body || '');
         try { return proxy.toJs({ dict_converter: Object.fromEntries }); } finally { proxy.destroy(); }
@@ -91,7 +94,7 @@ handle('GET', '/api/catalog', '')      # 모듈 미리 불러오기
   function openApp() {
     $('#gate').hidden = true;
     $('#shell').hidden = false;
-    $('#app').src = 'app/index.html?v=20261216174258';
+    $('#app').src = APP_URL;
   }
 
   async function unlockWith(key) {
